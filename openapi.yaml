@@ -1516,7 +1516,8 @@ paths:
   /v1/ocr/:
     post:
       description: |-
-        Upload a base64-encoded PDF or image and start OCR. The returned `document_id`
+        Upload a base64-encoded PDF or image, or give a public HTTPS `file_url`, and start OCR.
+        Send exactly one of `file` or `file_url`. The returned `document_id`
         is the only public identifier: it works with this OCR endpoint and every
         `/documents/{document_id}` endpoint.
 
@@ -1538,6 +1539,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OcrDocumentResponse'
+              examples:
+                hosted_file:
+                  value:
+                    document_id: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+                    status: PENDING
+                    num_pages: 2
+                    estimated_api_cost_cents: 5
+                base64_upload:
+                  value:
+                    document_id: e6f0d95a-d3c3-4ca5-85c1-8aad8b0aad43
+                    status: PENDING
+                    num_pages: 1
+                    estimated_api_cost_cents: 12.5
         "400":
           description: ""
         "401":
@@ -1558,6 +1572,18 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/OcrDocumentCreateRequest'
+            examples:
+              hosted_file:
+                value:
+                  mode: standard
+                  file_url: https://example.com/scans/letter.pdf
+                  title: Letter from the Rav
+              base64_upload:
+                value:
+                  mode: enhanced
+                  file: JVBERi0xLjcKJcfsj6IK...
+                  file_name: scan.pdf
+                  content_type: application/pdf
   /v1/ocr/{document_id}:
     get:
       description: Get OCR processing status and extracted pages for an owned OCR document.
@@ -3290,17 +3316,20 @@ components:
           description: Optional owned document folder. Null or omitted creates the OCR document at root.
         file:
           type: string
-          description: Base64-encoded PDF or image bytes.
+          nullable: true
+          description: Base64-encoded PDF or image bytes. Send this or `file_url`, not both.
+        file_url:
+          type: string
+          nullable: true
+          description: Public HTTPS link that downloads a PDF or image directly (not a share or preview page). Send this or `file`, not both. The content type is detected from the downloaded bytes.
         file_name:
           type: string
-          description: Original file name including extension.
+          nullable: true
+          description: Original file name including extension. Required with `file`; with `file_url` it defaults to the link's file name.
         content_type:
           type: string
-          description: Supported MIME type (application/pdf, image/bmp, image/gif, image/jpeg, image/png, image/tiff, or image/webp). Images count as one page; encrypted PDFs are unsupported.
-      required:
-        - file
-        - file_name
-        - content_type
+          nullable: true
+          description: Supported MIME type (application/pdf, image/bmp, image/gif, image/jpeg, image/png, image/tiff, or image/webp). Required with `file`; ignored with `file_url`. Images count as one page; encrypted PDFs are unsupported.
     OcrDocumentResponse:
       title: OcrDocumentResponse
       type: object
@@ -3311,13 +3340,16 @@ components:
         status:
           type: string
           description: Initial OCR status, normally PENDING.
+          example: PENDING
         num_pages:
           type: integer
           description: Number of pages counted server-side and reserved for billing.
+          example: 2
         estimated_api_cost_cents:
           type: number
           format: double
           description: API balance amount reserved for the estimated page count.
+          example: 5
       required:
         - document_id
         - status

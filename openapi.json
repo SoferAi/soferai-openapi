@@ -2227,7 +2227,7 @@
     },
     "/v1/ocr/": {
       "post": {
-        "description": "Upload a base64-encoded PDF or image and start OCR. The returned `document_id`\nis the only public identifier: it works with this OCR endpoint and every\n`/documents/{document_id}` endpoint.\n\nChoose Standard, Enhanced, or Handwriting OCR with `mode` (defaults to `standard`).\nPDFs and images up to 20 MB (before base64 encoding) are supported.\nPDF pages are counted server-side and images count as one page. Prices are\n$0.025, $0.125, and $0.25 per page respectively, matching the purchased-credit rates. The estimated API\nbalance charge is reserved before OCR starts; only successfully extracted\npages are charged, and the unused reservation is released. Poll\n`GET /v1/ocr/{document_id}` for progress and page HTML.",
+        "description": "Upload a base64-encoded PDF or image, or give a public HTTPS `file_url`, and start OCR.\nSend exactly one of `file` or `file_url`. The returned `document_id`\nis the only public identifier: it works with this OCR endpoint and every\n`/documents/{document_id}` endpoint.\n\nChoose Standard, Enhanced, or Handwriting OCR with `mode` (defaults to `standard`).\nPDFs and images up to 20 MB (before base64 encoding) are supported.\nPDF pages are counted server-side and images count as one page. Prices are\n$0.025, $0.125, and $0.25 per page respectively, matching the purchased-credit rates. The estimated API\nbalance charge is reserved before OCR starts; only successfully extracted\npages are charged, and the unused reservation is released. Poll\n`GET /v1/ocr/{document_id}` for progress and page HTML.",
         "operationId": "ocr_createOcrDocument",
         "tags": [
           "Ocr"
@@ -2240,6 +2240,24 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OcrDocumentResponse"
+                },
+                "examples": {
+                  "hosted_file": {
+                    "value": {
+                      "document_id": "d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32",
+                      "status": "PENDING",
+                      "num_pages": 2,
+                      "estimated_api_cost_cents": 5
+                    }
+                  },
+                  "base64_upload": {
+                    "value": {
+                      "document_id": "e6f0d95a-d3c3-4ca5-85c1-8aad8b0aad43",
+                      "status": "PENDING",
+                      "num_pages": 1,
+                      "estimated_api_cost_cents": 12.5
+                    }
+                  }
                 }
               }
             }
@@ -2274,6 +2292,23 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OcrDocumentCreateRequest"
+              },
+              "examples": {
+                "hosted_file": {
+                  "value": {
+                    "mode": "standard",
+                    "file_url": "https://example.com/scans/letter.pdf",
+                    "title": "Letter from the Rav"
+                  }
+                },
+                "base64_upload": {
+                  "value": {
+                    "mode": "enhanced",
+                    "file": "JVBERi0xLjcKJcfsj6IK...",
+                    "file_name": "scan.pdf",
+                    "content_type": "application/pdf"
+                  }
+                }
               }
             }
           }
@@ -4710,22 +4745,25 @@
           },
           "file": {
             "type": "string",
-            "description": "Base64-encoded PDF or image bytes."
+            "nullable": true,
+            "description": "Base64-encoded PDF or image bytes. Send this or `file_url`, not both."
+          },
+          "file_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Public HTTPS link that downloads a PDF or image directly (not a share or preview page). Send this or `file`, not both. The content type is detected from the downloaded bytes."
           },
           "file_name": {
             "type": "string",
-            "description": "Original file name including extension."
+            "nullable": true,
+            "description": "Original file name including extension. Required with `file`; with `file_url` it defaults to the link's file name."
           },
           "content_type": {
             "type": "string",
-            "description": "Supported MIME type (application/pdf, image/bmp, image/gif, image/jpeg, image/png, image/tiff, or image/webp). Images count as one page; encrypted PDFs are unsupported."
+            "nullable": true,
+            "description": "Supported MIME type (application/pdf, image/bmp, image/gif, image/jpeg, image/png, image/tiff, or image/webp). Required with `file`; ignored with `file_url`. Images count as one page; encrypted PDFs are unsupported."
           }
-        },
-        "required": [
-          "file",
-          "file_name",
-          "content_type"
-        ]
+        }
       },
       "OcrDocumentResponse": {
         "title": "OcrDocumentResponse",
@@ -4737,16 +4775,19 @@
           },
           "status": {
             "type": "string",
-            "description": "Initial OCR status, normally PENDING."
+            "description": "Initial OCR status, normally PENDING.",
+            "example": "PENDING"
           },
           "num_pages": {
             "type": "integer",
-            "description": "Number of pages counted server-side and reserved for billing."
+            "description": "Number of pages counted server-side and reserved for billing.",
+            "example": 2
           },
           "estimated_api_cost_cents": {
             "type": "number",
             "format": "double",
-            "description": "API balance amount reserved for the estimated page count."
+            "description": "API balance amount reserved for the estimated page count.",
+            "example": 5
           }
         },
         "required": [
