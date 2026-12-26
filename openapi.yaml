@@ -4897,9 +4897,11 @@ components:
           description: |-
             Relevant only when `primary_language` is `en`. This setting controls how Hebrew,
             Yiddish, and Aramaic speech is rendered.
-            - Omit it or specify `["hybrid"]` (the default) to mix the two: phrases of three
-              words or fewer are transliterated into italicized English letters, and longer
-              phrases are written in Hebrew letters.
+            - Omit it or specify `["hybrid"]` (the default) to mix the two based on
+              familiarity, meaning, and context. Familiar yeshivish vocabulary (in italics) and
+              names, named works, and holidays (in plain type) are written in English letters.
+              Hebrew quotations, full Hebrew clauses, less familiar expressions, and citation
+              locators are written in Hebrew letters.
             - Specify `["he"]` to write all such speech in Hebrew letters.
             - Specify `["en"]` to transliterate all such speech into italicized English letters.
             - Specify `["en", "he"]` to provide every Hebrew word in both formats, with the
@@ -4918,8 +4920,8 @@ components:
 
             It applies only when `primary_language` is `en` and `hebrew_word_format` produces
             English-letter words:
-            - `["hybrid"]` (the default): applies to the short phrases written in English letters.
-              Longer phrases are in Hebrew letters and are unaffected.
+            - `["hybrid"]` (the default): applies to the words written in English letters.
+              Text kept in Hebrew letters is unaffected.
             - `["en"]`: applies to every Hebrew, Yiddish, and Aramaic word.
             - `["en", "he"]`: applies to the English-letter half of each pair.
             - `["he"]`, or any primary language other than English: ignored, since nothing is
@@ -4971,9 +4973,11 @@ components:
           description: |-
             Relevant only when `primary_language` is `en`. This setting controls how Hebrew,
             Yiddish, and Aramaic speech is rendered across the batch.
-            - Omit it or specify `["hybrid"]` (the default) to mix the two: phrases of three
-              words or fewer are transliterated into italicized English letters, and longer
-              phrases are written in Hebrew letters.
+            - Omit it or specify `["hybrid"]` (the default) to mix the two based on
+              familiarity, meaning, and context. Familiar yeshivish vocabulary (in italics) and
+              names, named works, and holidays (in plain type) are written in English letters.
+              Hebrew quotations, full Hebrew clauses, less familiar expressions, and citation
+              locators are written in Hebrew letters.
             - Specify `["he"]` to write all such speech in Hebrew letters.
             - Specify `["en"]` to transliterate all such speech into italicized English letters.
             - Specify `["en", "he"]` to provide every Hebrew word in both formats, with the
@@ -4992,8 +4996,8 @@ components:
 
             It applies only when `primary_language` is `en` and `hebrew_word_format` produces
             English-letter words:
-            - `["hybrid"]` (the default): applies to the short phrases written in English letters.
-              Longer phrases are in Hebrew letters and are unaffected.
+            - `["hybrid"]` (the default): applies to the words written in English letters.
+              Text kept in Hebrew letters is unaffected.
             - `["en"]`: applies to every Hebrew, Yiddish, and Aramaic word.
             - `["en", "he"]`: applies to the English-letter half of each pair.
             - `["he"]`, or any primary language other than English: ignored, since nothing is
@@ -5042,11 +5046,13 @@ components:
           nullable: true
           description: |-
             Indicates how Hebrew words are transcribed in the response when the primary language is English.
-            - `hybrid` uses italicized English transliteration for short phrases and Hebrew letters for longer phrases.
+            - `hybrid` chooses by familiarity, meaning, and context. Familiar yeshivish vocabulary (in italics) and names,
+              named works, and holidays (in plain type) are in English letters. Hebrew quotations, full Hebrew clauses,
+              less familiar expressions, and citation locators are in Hebrew letters.
             - Hebrew words are in Hebrew letters if "he" is specified.
             - Hebrew words are transliterated into English letters if "en" is specified.
             - If both "he" and "en" are specified, both versions are provided back-to-back for each Hebrew word.
-            Transliterated Hebrew words are surrounded by <i> tags in the response text.
+            Transliterated Hebrew words are surrounded by <i> tags in the response text, except names, named works, and holidays in `hybrid`.
             This is null when no Hebrew-word format has been configured for the upload.
         num_speakers:
           type: integer
@@ -5075,7 +5081,7 @@ components:
       properties:
         text:
           type: string
-          description: This field contains the transcription text. For English-primary audio, the default `hybrid` format uses italicized English transliteration for short Hebrew phrases and Hebrew letters for longer phrases. With only `en` or `he`, Hebrew words use that format. If both `en` and `he` are requested, Hebrew words appear in both formats with the English transliteration in <i>italics</i>. If the primary language is Hebrew, the text is in Hebrew. If the primary language is French, the text is in French with Hebrew, Yiddish, and Aramaic words in Hebrew letters.
+          description: 'This field contains the transcription text. For English-primary audio, the default `hybrid` format chooses by familiarity, meaning, and context: familiar yeshivish vocabulary (in italics) and names, named works, and holidays (in plain type) are in English letters, while Hebrew quotations, full Hebrew clauses, less familiar expressions, and citation locators are in Hebrew letters. With only `en` or `he`, Hebrew words use that format. If both `en` and `he` are requested, Hebrew words appear in both formats with the English transliteration in <i>italics</i>. If the primary language is Hebrew, the text is in Hebrew. If the primary language is French, the text is in French with Hebrew, Yiddish, and Aramaic words in Hebrew letters.'
           example: Welcome to today's <i>shiur</i> שיעור. We will discuss the <i>halacha</i> הלכה regarding...
         timestamps:
           type: array
