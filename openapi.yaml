@@ -2271,6 +2271,72 @@ paths:
                 type: string
       security:
         - BearerAuth: []
+  /v1/transcriptions/{transcription_id}/sefer:
+    get:
+      description: |-
+        When a shiur is learned inside a sefer, get the text it goes through, matched to the transcript and the
+        recording. Every line has its Sefaria reference, and `edition` gives the license of the text.
+
+        Matching starts by itself when a transcription completes, usually takes a few minutes or less, and is included
+        in the price of the transcription. Poll while `status` is `processing`. If a completed transcription was
+        never checked, this request starts the check. See [Match a shiur to its sefer](/sefer-matching) for
+        licenses and limits.
+      operationId: transcribe_getTranscriptionSefer
+      tags:
+        - Transcribe
+      parameters:
+        - name: transcription_id
+          in: path
+          description: ID of the transcription. Use the ID returned from the Create Transcription endpoint.
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+          examples:
+            Matched:
+              value: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+            NotMatched:
+              value: d5e9c84f-c2b2-4bf4-b4b0-7ffd7a9ffc32
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TranscriptionSefer'
+              examples:
+                Matched:
+                  value:
+                    status: matched
+                    book: Berakhot
+                    first_ref: Berakhot 2a:1
+                    last_ref: Berakhot 2a:1
+                    edition:
+                      title: Wikisource Talmud Bavli
+                      license: CC-BY-SA
+                      license_url: https://creativecommons.org/licenses/by-sa/
+                      source_url: https://www.sefaria.org/Berakhot.2a.1?lang=he
+                    lines:
+                      - ref: Berakhot 2a:1
+                        section: Berakhot 2a
+                        hebrew_section: ברכות ב׳ א
+                        phrases:
+                          - source_text: מאימתי קורין את שמע בערבית
+                            transcript_text: מאימתי קורין את שמע בערבית
+                            start: 45.41
+                            end: 48.92
+                NotMatched:
+                  value:
+                    status: not_matched
+                    reason: no_sefer_found
+        "401":
+          description: ""
+        "404":
+          description: ""
+      summary: Get the sefer a transcription is learned from
+      security:
+        - BearerAuth: []
   /v1/translation-styles/:
     get:
       description: |-
@@ -5099,6 +5165,135 @@ components:
       required:
         - text
         - info
+    TranscriptionSeferStatus:
+      title: TranscriptionSeferStatus
+      type: string
+      enum:
+        - processing
+        - matched
+        - not_matched
+        - failed
+    TranscriptionSeferReason:
+      title: TranscriptionSeferReason
+      type: string
+      enum:
+        - no_sefer_found
+        - no_open_edition
+        - no_hebrew_letters
+        - unsupported_language
+        - removed
+        - transcription_failed
+        - check_failed
+        - unavailable
+      description: Why there is no match.
+    TranscriptionSefer:
+      title: TranscriptionSefer
+      type: object
+      description: The sefer a shiur is learned inside. Only `status` and `reason` are set when there is no match.
+      properties:
+        status:
+          $ref: '#/components/schemas/TranscriptionSeferStatus'
+        reason:
+          $ref: '#/components/schemas/TranscriptionSeferReason'
+          nullable: true
+          description: Why there is no match. Set when `status` is `not_matched` or `failed`.
+        book:
+          type: string
+          nullable: true
+          description: Sefaria's title for the sefer, for example "Berakhot".
+        first_ref:
+          type: string
+          nullable: true
+          description: Sefaria reference of the first line learned.
+        last_ref:
+          type: string
+          nullable: true
+          description: Sefaria reference of the last line learned.
+        edition:
+          $ref: '#/components/schemas/SeferEdition'
+          nullable: true
+          description: The edition all the `source_text` comes from, and its license.
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeferLine'
+          nullable: true
+          description: The lines learned, in the order of the sefer.
+      required:
+        - status
+    SeferEdition:
+      title: SeferEdition
+      type: object
+      properties:
+        title:
+          type: string
+          description: Name of the edition on Sefaria. Credit it when you show the text.
+        license:
+          type: string
+          description: |-
+            License of the text, as Sefaria states it: `Public Domain`, `PD`, `CC0`, `CC-BY` or `CC-BY-SA`.
+            Sefaria does not state the version of a Creative Commons license.
+        license_url:
+          type: string
+          description: Link to the license.
+        source_url:
+          type: string
+          description: Link to the first line learned on Sefaria. Sefaria may open it in another edition.
+      required:
+        - title
+        - license
+        - license_url
+        - source_url
+    SeferLine:
+      title: SeferLine
+      type: object
+      properties:
+        ref:
+          type: string
+          description: Sefaria reference of the line, for example "Berakhot 2a:1".
+        section:
+          type: string
+          description: The daf and amud, chapter or siman the line is in.
+        hebrew_section:
+          type: string
+          description: The Hebrew name of the section.
+        phrases:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeferPhrase'
+          description: The line's text, cut where the speaker stops to explain it.
+      required:
+        - ref
+        - section
+        - hebrew_section
+        - phrases
+    SeferPhrase:
+      title: SeferPhrase
+      type: object
+      properties:
+        source_text:
+          type: string
+          description: Words of the sefer.
+        transcript_text:
+          type: string
+          nullable: true
+          description: |-
+            What was said from the first word of the phrase to the last, without formatting. It includes anything said
+            in between, such as a translation of each word. What is said after the phrase is not included. Null when
+            the phrase was not found in the recording. Taken from the original transcript, so later edits are not
+            included.
+        start:
+          type: number
+          format: double
+          nullable: true
+          description: When the phrase starts in the recording, in seconds. Null when it was not found.
+        end:
+          type: number
+          format: double
+          nullable: true
+          description: When the phrase ends in the recording, in seconds. Null when it was not found.
+      required:
+        - source_text
     TranscriptionTranslationRequest:
       title: TranscriptionTranslationRequest
       type: object
